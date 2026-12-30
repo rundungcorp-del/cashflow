@@ -142,11 +142,14 @@ const plan=(ym,c)=>+inh("plan",ym,c)||0;
 const cats=t=>Object.entries(S.cats).filter(([,c])=>!c.x&&c.type==t).map(([id,c])=>({id,...c})).sort((a,b)=>a.i-b.i);
 const cat=id=>S.cats[id]||{name:"Tanpa kategori",type:"out",daily:0};
 const txs=(a,b)=>Object.entries(S.tx).filter(([,t])=>!t.x&&t.d>=a&&t.d<=b).map(([id,t])=>({id,...t}));
+const per=t=>/^\d{4}-\d\d$/.test(t.p)?t.p:ymOf(t.d),ptx=ym=>txs("0","9").filter(t=>per(t)==ym);
 const isOut=t=>cat(t.c).type!="in",isDay=t=>isOut(t)&&!!cat(t.c).daily,sum=l=>l.reduce((s,t)=>s+t.a,0);
+/* tanggal di luar periode yang sengaja dimasukkan ke bulan ini ikut ditampilkan */
+const days2=ym=>{const o=days(ym),x=new Set(ptx(ym).filter(isOut).map(t=>t.d));let d;while(x.has(d=addD(o[o.length-1],1)))o.push(d);while(x.has(d=addD(o[0],-1)))o.unshift(d);return o};
 const autoDaily=ym=>Math.round(cats("out").filter(c=>c.daily).reduce((s,c)=>s+plan(ym,c.id),0)/days(ym).length);
 const daily=ym=>inh("daily",ym)??autoDaily(ym);
 function opening(ym){const m=S.set["open|"+ym];if(m&&m.v!=null)return m.v;let b="";for(const k in S.set){const[a,q]=k.split("|");if(a=="open"&&q<ym&&q>b&&S.set[k].v!=null)b=q}
- return(b?S.set["open|"+b].v:0)+txs(b?st(b):"0",addD(st(ym),-1)).reduce((s,t)=>s+(isOut(t)?-t.a:t.a),0)}
+ return(b?S.set["open|"+b].v:0)+txs("0","9").filter(t=>per(t)>=b&&per(t)<ym).reduce((s,t)=>s+(isOut(t)?-t.a:t.a),0)}
 
 /* ---- tampilan ---- */
 let tab="hari",view=ymOf(today()),sel=today(),follow=true,gm="harian",gs="day",gi=null,q="",fc="",tcur=today(),later=false;
@@ -156,12 +159,12 @@ const row=t=>`<button class="tx" data-a="edit" data-id="${esc(t.id)}"><span>${es
 const track=(v,m)=>`<div class="track"><i class="${v>m?"o":""}" style="width:${v?Math.max(2,Math.min(100,m?v/m*100:100)):0}%"></i></div>`;
 const empty=()=>Object.values(S.tx).every(t=>t.x);
 
-function vHari(){const T=today(),l=txs(st(view),en(view)),B=daily(view),dl=l.filter(isDay),by={};dl.forEach(t=>by[t.d]=(by[t.d]||0)+t.a);
+function vHari(){const T=today(),l=ptx(view),dd=days2(view),B=daily(view),dl=l.filter(isDay),by={};dl.forEach(t=>by[t.d]=(by[t.d]||0)+t.a);
  const s=by[sel]||0,sisa=B-s,ot=sum(l.filter(t=>t.d==sel&&isOut(t)&&!isDay(t))),out=sum(l.filter(isOut)),inc=sum(l)-out,op=opening(view);
  let tip="";if(view==ymOf(T)&&sel==T&&B){const left=(D(en(view))-D(T))/864e5+1,rest=B*days(view).length-sum(dl.filter(t=>t.d<T)),per=rest/left;
   if(rest<=0)tip=`<p class="over">Budget harian bulan ini sudah habis, lewat ${rp(-rest)}.</p>`;else if(per<B*.99)tip=`<p>Supaya bulan ini tidak lewat budget, batasi ${rp(Math.floor(per))} per hari sampai ${tgl(en(view))}.</p>`}
- const lead=(D(st(view)).getDay()+6)%7;
- const cal=["Sen","Sel","Rab","Kam","Jum","Sab","Min"].map(x=>`<span>${x}</span>`).join("")+`<span style="grid-column:span ${lead}" ${lead?"":"hidden"}></span>`+days(view).map(d=>{const v=by[d]||0,o=v>B;
+ const lead=(D(dd[0]).getDay()+6)%7;
+ const cal=["Sen","Sel","Rab","Kam","Jum","Sab","Min"].map(x=>`<span>${x}</span>`).join("")+`<span style="grid-column:span ${lead}" ${lead?"":"hidden"}></span>`+dd.map(d=>{const v=by[d]||0,o=v>B;
   return`<button class="day${o?" o":""}${d==T?" t":""}${d==sel?" s":""}${d>T?" f":""}" data-a="day" data-d="${d}" aria-pressed="${d==sel}" aria-label="${tgl(d)}, terpakai ${rp(v)}${o?", lewat budget":""}"><i style="height:${v?Math.max(6,Math.min(100,B?v/B*100:100)):0}%"></i><b>${+d.slice(8)}</b><em>${v?short(v):""}</em></button>`}).join("");
  const cs=cats("out").map(c=>({...c,p:plan(view,c.id),v:sum(l.filter(t=>t.c==c.id))})).filter(c=>c.p||c.v).sort((a,b)=>b.v-a.v);
  const dt=l.filter(t=>t.d==sel);
@@ -174,16 +177,16 @@ ${ot?`<p class="sm mut">Di luar budget harian: ${rp(ot)}</p>`:""}${tip}
 <div class="col"><section class="card"><h2>Ringkasan ${BL[+view.slice(5)-1]}</h2><dl><dt>Saldo awal</dt><dd>${rp(op)}</dd><dt>Pemasukan</dt><dd class="ok">+ ${rp(inc)}</dd><dt>Pengeluaran</dt><dd>− ${rp(out)}</dd><dt class="tot">Saldo akhir</dt><dd class="tot ${op+inc-out<0?"over":""}">${rp(op+inc-out)}</dd></dl></section>
 <section class="card"><h2>Pengeluaran per kategori</h2>${cs.map(c=>`<div class="cat"><div><span>${esc(c.name)}</span><span class="sm ${c.v>c.p?"over":"mut"}">${c.v>c.p?(c.p?"Lewat "+rp(c.v-c.p):rp(c.v)+", tanpa budget"):"Sisa "+rp(c.p-c.v)}</span></div>${track(c.v,c.p)}</div>`).join("")||`<div class="mut sm">Belum ada budget atau pengeluaran bulan ini.</div>`}</section></div>`}
 
-function vRiwayat(){const B=daily(view),s=q.toLowerCase(),l=txs(st(view),en(view)).filter(t=>(!fc||t.c==fc)&&(!s||(t.n+" "+cat(t.c).name).toLowerCase().includes(s))),g={};l.forEach(t=>(g[t.d]??=[]).push(t));
+function vRiwayat(){const B=daily(view),s=q.toLowerCase(),l=ptx(view).filter(t=>(!fc||t.c==fc)&&(!s||(t.n+" "+cat(t.c).name).toLowerCase().includes(s))),g={};l.forEach(t=>(g[t.d]??=[]).push(t));
  return`<section class="card"><div class="filters"><input id="q" style="flex:2 1 180px;width:auto" placeholder="Cari keterangan" aria-label="Cari keterangan" value="${esc(q)}"><select id="fc" style="flex:1 1 150px;width:auto" aria-label="Kategori"><option value="">Semua kategori</option>${["out","in"].map(k=>`<optgroup label="${k=="out"?"Pengeluaran":"Pemasukan"}">${cats(k).map(c=>`<option value="${esc(c.id)}" ${fc==c.id?"selected":""}>${esc(c.name)}</option>`).join("")}</optgroup>`).join("")}</select></div>
 <div class="sm mut">${l.length} transaksi, keluar ${rp(sum(l.filter(isOut)))}, masuk ${rp(sum(l.filter(t=>!isOut(t))))}</div>
 ${Object.keys(g).sort().reverse().map(d=>{const v=sum(g[d].filter(isDay)),f=!fc&&!s&&B&&v;return`<div class="dh"><span>${HR[D(d).getDay()]} ${tgl(d)}</span><span class="sm ${f&&v>B?"over":"mut"}">${f?(v>B?"Lewat ":"Sisa ")+rp(Math.abs(B-v)):""}</span></div>${g[d].map(row).join("")}`}).join("")||`<p class="mut">Tidak ada transaksi yang cocok.</p>`}</section>`}
 
-function gdata(){const f=gs=="day"?isDay:isOut,B=daily(view),dd=days(view),T=today();let r=[];
- const mk=(a,b,lab,full,bud)=>{const l=txs(a,b).filter(f);return{a,b,lab,full,bud,l,v:sum(l)}};
+function gdata(){const f=gs=="day"?isDay:isOut,B=daily(view),dd=days2(view),T=today();let r=[];
+ const mk=(a,b,lab,full,bud,m)=>{const l=(m?ptx(m):txs(a,b).filter(t=>per(t)==view)).filter(f);return{a,b,lab,full,bud,l,v:sum(l)}};
  if(gm=="harian")r=dd.map(d=>mk(d,d,+d.slice(8)+"",HR[D(d).getDay()]+" "+tgl(d),gs=="day"?B:0));
  else if(gm=="mingguan"){let c=[];dd.forEach((d,i)=>{c.push(d);if(D(d).getDay()==0||i==dd.length-1){const a=c[0],b=d;r.push(mk(a,b,+a.slice(8)+(a==b?"":"–"+ +b.slice(8)),a==b?tgl(a):tgl(a)+" sampai "+tgl(b),gs=="day"?B*c.length:0));c=[]}})}
- else{const f0=Object.values(S.tx).filter(t=>!t.x).map(t=>t.d).sort()[0],n=f0&&ymOf(f0)<=addM(view,-6)?12:6;for(let i=n-1;i>=0;i--){const m=addM(view,-i);r.push(mk(st(m),en(m),BL[+m.slice(5)-1].slice(0,3),BL[+m.slice(5)-1]+" "+m.slice(0,4),gs=="day"?daily(m)*days(m).length:cats("out").reduce((s,c)=>s+plan(m,c.id),0)))}}
+ else{const f0=Object.values(S.tx).filter(t=>!t.x).map(t=>t.d).sort()[0],n=f0&&ymOf(f0)<=addM(view,-6)?12:6;for(let i=n-1;i>=0;i--){const m=addM(view,-i);r.push(mk(st(m),en(m),BL[+m.slice(5)-1].slice(0,3),BL[+m.slice(5)-1]+" "+m.slice(0,4),gs=="day"?daily(m)*days(m).length:cats("out").reduce((s,c)=>s+plan(m,c.id),0),m))}}
  return r}
 function chart(r){const W=Math.max(280,Math.min(innerWidth,1080)-56),H=250,L=44,b=24,t=14,mx=Math.max(...r.map(x=>Math.max(x.v,x.bud)),1);
  const e=10**Math.floor(Math.log10(mx/4)),step=[1,2,2.5,5,10].map(k=>k*e).find(k=>k*4>=mx)||e*10,top=step*4,y=v=>t+(H-t-b)*(1-v/top),w=(W-L)/r.length,bw=Math.max(3,Math.min(48,w-3));let s="";
@@ -202,7 +205,7 @@ ${chart(r)}<div class="key"><span><i style="background:var(--bar)"></i>Pengeluar
 <section class="card"><h2>Kategori, ${x.full}</h2>${bs.map(([c,v])=>`<div class="cat"><div><span>${esc(cat(c).name)}</span><span class="sm">${rp(v)} <span class="mut">(${Math.round(v/x.v*100)}%)</span></span></div><div class="track"><i style="width:${v/bs[0][1]*100}%"></i></div></div>`).join("")||`<div class="mut">Tidak ada pengeluaran di periode ini.</div>`}</section>
 <section class="card"><details><summary>Lihat angka dalam tabel</summary><table><tr><th>Periode</th><th>Keluar</th><th>Budget</th></tr>${pa.map(k=>`<tr><td>${k.full}</td><td>${rp(k.v)}</td><td>${k.bud?rp(k.bud):"–"}</td></tr>`).join("")}</table></details></section>`}
 
-function vBudget(){const l=txs(st(view),en(view)),ov=inh("daily",view),au=autoDaily(view);
+function vBudget(){const l=ptx(view),ov=inh("daily",view),au=autoDaily(view);
  const tb=t=>{const c=cats(t).map(c=>({...c,p:plan(view,c.id),v:sum(l.filter(x=>x.c==c.id))})),P=c.reduce((s,x)=>s+x.p,0),V=c.reduce((s,x)=>s+x.v,0),df=x=>t=="out"?x.p-x.v:x.v-x.p;
  const cell=x=>`<td class="${df(x)<0?"over":""}">${df(x)<0?"−":""}${nf(df(x))}</td>`;
  return`<table class="bt"><tr><th>Kategori</th><th>Budget</th><th>Aktual</th><th>Selisih</th>${t=="out"?"<th>Harian</th>":""}</tr>${c.map(x=>`<tr><td><button class="lnk" style="padding:0;text-align:left" data-a="cat" data-id="${esc(x.id)}">${esc(x.name)}</button></td><td><input class="n" inputmode="numeric" id="p-${esc(x.id)}" data-plan="${esc(x.id)}" aria-label="Budget ${esc(x.name)}" value="${x.p?nf(x.p):""}" placeholder="0"></td><td>${nf(x.v)}</td>${cell(x)}${t=="out"?`<td><input type="checkbox" id="d-${esc(x.id)}" data-daily="${esc(x.id)}" aria-label="${esc(x.name)} masuk budget harian" ${x.daily?"checked":""}></td>`:""}</tr>`).join("")}<tr style="font-weight:700"><td>Total</td><td>${nf(P)}</td><td>${nf(V)}</td>${cell({p:P,v:V})}${t=="out"?"<td></td>":""}</tr></table><button class="lnk" data-a="newcat" data-t="${t}">+ Tambah kategori</button>`};
@@ -227,18 +230,18 @@ document.addEventListener("focusout",()=>setTimeout(()=>later&&soft(),50));
 let tt;const toast=m=>{$("#toast").textContent=m;clearTimeout(tt);tt=setTimeout(()=>$("#toast").textContent="",3500)};
 
 /* ---- form catat ---- */
-let F={};
+let F={};const mn=m=>BL[+m.slice(5)-1]+" "+m.slice(0,4);
 function open_(t){F=t?{...t,k:isOut(t)?"out":"in"}:{id:null,k:"out",a:0,n:"",c:"",d:tab=="hari"?sel:view==ymOf(today())?today():sel};form();const g=$("#dlg");if(!g.open)g.showModal();if(!t)$("#fa").focus()}
 function form(){$("#dlg").innerHTML=`<div class="seg">${[["out","Pengeluaran"],["in","Pemasukan"]].map(([k,n])=>`<button type="button" data-a="fk" data-v="${k}" aria-pressed="${F.k==k}">${n}</button>`).join("")}</div>
 <label class="amt">Jumlah (Rp)<input id="fa" inputmode="numeric" autocomplete="off" placeholder="0" value="${F.a?nf(F.a):""}"><button type="button" data-a="000">.000</button></label>
 <label>Keterangan<input id="fn" autocomplete="off" maxlength="120" list="ns" value="${esc(F.n)}" placeholder="Misalnya makan siang"></label><datalist id="ns">${[...new Set(Object.values(S.tx).filter(t=>!t.x&&t.n).map(t=>t.n))].slice(-60).map(n=>`<option value="${esc(n)}">`).join("")}</datalist>
 <div style="margin-top:12px;font-weight:500">Kategori</div><div class="chips">${cats(F.k).map(c=>`<button type="button" data-a="fc" data-id="${esc(c.id)}" aria-pressed="${F.c==c.id}">${esc(c.name)}</button>`).join("")}</div>
-<label>Tanggal<input id="fd" type="date" value="${F.d}"></label><p id="fe" class="over" role="alert"></p>
+<label>Tanggal<input id="fd" type="date" value="${F.d}"></label>${sd()>1&&F.d?`<label>Masuk ke bulan<select id="fp"><option value="">${mn(ymOf(F.d))} (sesuai tanggal)</option>${[-1,1].map(n=>addM(ymOf(F.d),n)).map(m=>`<option value="${m}" ${F.p==m?"selected":""}>${mn(m)}</option>`).join("")}</select></label><p class="sm mut">Gajian masuk lebih awal? Pilih bulan berikutnya.</p>`:""}<p id="fe" class="over" role="alert"></p>
 <div class="row"><button class="btn" data-a="ok">Simpan</button>${F.id?`<button class="btn2 over" data-a="del">Hapus</button>`:`<button class="btn2" data-a="ok2">Simpan, catat lagi</button>`}<button class="lnk" data-a="x">Batal</button></div>`}
-const pull=()=>{F.a=num($("#fa").value);F.n=$("#fn").value.trim();F.d=$("#fd").value};
+const pull=()=>{F.a=num($("#fa").value);F.n=$("#fn").value.trim();F.d=$("#fd").value;F.p=$("#fp")?$("#fp").value:F.p||""};
 function commit(more){pull();const e=!F.a?"Isi jumlahnya dulu.":!F.c?"Pilih kategorinya dulu.":!/^\d{4}-\d\d-\d\d$/.test(F.d)?"Isi tanggalnya dulu.":"";if(e){$("#fe").textContent=e;return}
- const id=F.id||Date.now().toString(36)+Math.random().toString(36).slice(2,7);put("tx",id,{d:F.d,a:F.a,n:F.n,c:F.c});
- view=ymOf(F.d);follow=view==ymOf(today());sel=F.d;gi=null;toast("Tersimpan: "+(F.n||cat(F.c).name)+" "+rp(F.a));render();
+ const id=F.id||Date.now().toString(36)+Math.random().toString(36).slice(2,7);put("tx",id,{d:F.d,a:F.a,n:F.n,c:F.c,...(F.p?{p:F.p}:{})});
+ view=F.p||ymOf(F.d);follow=view==ymOf(today());sel=F.d;gi=null;toast("Tersimpan: "+(F.n||cat(F.c).name)+" "+rp(F.a));render();
  if(more){F={id:null,k:F.k,a:0,n:"",c:"",d:F.d};form();$("#fa").focus()}else $("#dlg").close()}
 function guess(){if(F.id||F.c)return;const n=$("#fn").value.trim().toLowerCase();if(!n)return;const h=Object.values(S.tx).filter(t=>!t.x&&t.n?.toLowerCase()==n&&(isOut(t)?"out":"in")==F.k&&!cat(t.c).x).sort((a,b)=>b.u-a.u)[0];if(h){F.c=h.c;document.querySelectorAll("#dlg .chips button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.id==F.c))}}
 
@@ -289,7 +292,7 @@ document.addEventListener("pointerout",e=>{if(e.target.closest?.(".bg")&&e.point
 document.addEventListener("input",e=>{const t=e.target;if(t.id=="fa"||t.dataset.plan||t.id=="dly"){const v=num(t.value);t.value=t.value.replace(/\D/g,"")?nf(v):""}else if(t.id=="fn")guess();else if(t.id=="q"){q=t.value;render()}});
 document.addEventListener("change",e=>{const t=e.target,v=t.value,neg=/^\s*[-−]/.test(v)?-1:1,has=/\d/.test(v);
  if(t.dataset.plan)setv(`plan|${view}|${t.dataset.plan}`,num(v));else if(t.dataset.daily)put("cats",t.dataset.daily,{...S.cats[t.dataset.daily],daily:t.checked?1:0});
- else if(t.id=="dly")setv("daily|"+view,has?num(v):null);else if(t.id=="opn")setv("open|"+view,has?neg*num(v):null);else if(t.id=="sd"){setv("startDay",+v);view=ymOf(today());follow=true}else if(t.id=="fc")fc=v;
+ else if(t.id=="dly")setv("daily|"+view,has?num(v):null);else if(t.id=="opn")setv("open|"+view,has?neg*num(v):null);else if(t.id=="sd"){setv("startDay",+v);view=ymOf(today());follow=true}else if(t.id=="fc")fc=v;else if(t.id=="fd"){pull();F.p="";form();return}
  else if(t.id=="file"){const f=t.files[0];t.value="";f?.text().then(x=>{const j=JSON.parse(x);if(!j.tx||!j.cats)throw 0;const n=Object.keys(S.tx).length;S=merge(S,j);save();go(view);toast(Object.keys(S.tx).length-n+" transaksi baru diimpor")}).catch(()=>toast("File ini bukan cadangan cashflow."));return}else return;
  setTimeout(render)});
 let rw=innerWidth;addEventListener("resize",()=>{if(innerWidth!=rw){rw=innerWidth;if(tab=="grafik")render()}});
