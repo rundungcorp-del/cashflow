@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data:; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://cdn.jsdelivr.net/npm/firebase@13.5.1/ https://www.gstatic.com https://apis.google.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data:; connect-src https://*.googleapis.com https://apis.google.com https://www.gstatic.com; frame-src https://cashflow-harian-cc35c.firebaseapp.com; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <meta name="mobile-web-app-capable" content="yes">
@@ -83,6 +83,11 @@ dialog::backdrop{background:rgba(8,18,28,.55)}
 .chips button[aria-pressed=true]{background:var(--act);color:#fff;border-color:var(--act);font-weight:600}
 #toast{position:fixed;z-index:9;left:50%;transform:translateX(-50%);bottom:136px;background:var(--ink);color:var(--card);padding:10px 16px;border-radius:8px;max-width:90vw}
 #toast:empty{display:none}
+#login{display:none;min-height:100dvh;place-items:center;padding:24px}
+#login>div{max-width:400px;width:100%}#login h1{font-size:44px;line-height:1.05;letter-spacing:-.02em;margin:0 0 12px}#login p{margin:0 0 14px}
+#login .bars{display:flex;align-items:flex-end;gap:6px;height:88px;margin-bottom:26px}#login .bars i{flex:1;background:var(--fill);border-radius:4px 4px 0 0}#login .bars i.o{background:var(--over)}#login .bars i.t{background:var(--bar)}
+.gbtn{width:100%;display:flex;align-items:center;justify-content:center;gap:12px;background:#fff;color:#1f1f1f;border:1px solid #747775;border-radius:8px;font-weight:600;min-height:52px;margin:22px 0 12px}
+body.out #login{display:grid}body.boot #login{visibility:hidden}body.out{padding:0}body.out>header,body.out>nav,body.out>main,body.out>#add{display:none}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @media(max-width:480px){.bt td,.bt th{padding-left:2px;padding-right:2px;font-size:14px}.bt td input.n{min-width:92px;font-size:16px;padding:6px}.bt th:nth-child(4),.bt td:nth-child(4){display:none}#mon{min-width:140px;font-size:18px}.bt tr:last-child td{font-size:13px;padding-left:6px}#sync{padding:0 4px}}
 @media(min-width:860px){body{padding-bottom:60px;padding-top:0}nav{position:static;max-width:1056px;margin:12px auto 0;border:0;border-radius:10px}
@@ -91,7 +96,11 @@ dialog{margin:auto;border-radius:14px}}
 @media(max-width:859px){.col{display:contents}.col>*{min-width:0}}
 </style>
 </head>
-<body>
+<body class="out boot">
+<section id="login"><div><div class="bars" aria-hidden="true"><i style="height:38%"></i><i style="height:62%"></i><i class="o" style="height:100%"></i><i style="height:45%"></i><i style="height:70%"></i><i class="t" style="height:52%"></i></div>
+<h1>Cashflow</h1><p>Catat pengeluaran, jaga budget harian, dan lihat sisa uangmu tiap bulan.</p>
+<button class="gbtn" id="gin" data-a="login"><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.7 1.2 9.2 3.6l6.9-6.9C35.9 2.4 30.5 0 24 0 14.6 0 6.5 5.4 2.6 13.2l8 6.2C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M47 24.6c0-1.6-.2-3.1-.4-4.6H24v9h12.9c-.6 3-2.2 5.5-4.8 7.2l7.7 6C44.4 38 47 31.8 47 24.6z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.5-.8-3-.8-4.6s.3-3.1.8-4.6l-8-6.2C1 16.5 0 20.1 0 24s1 7.5 2.6 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.2 1.5-4.9 2.3-8.2 2.3-6.3 0-11.6-4.2-13.5-9.9l-8 6.2C6.5 42.6 14.6 48 24 48z"/></svg><span>Masuk dengan Google</span></button>
+<p id="lerr" class="over" role="alert"></p><p class="sm mut">Pengguna lain tidak bisa melihat catatanmu. Pengelola website punya akses teknis ke database.</p></div></section>
 <header><div class="hin">
 <button class="ar" data-a="prev" aria-label="Bulan sebelumnya">‹</button><div id="mon" aria-live="polite"></div>
 <button class="ar" data-a="next" aria-label="Bulan berikutnya">›</button>
@@ -103,6 +112,10 @@ dialog{margin:auto;border-radius:14px}}
 <dialog id="dlg" aria-label="Catat transaksi"></dialog>
 <div id="toast" role="status"></div>
 <input type="file" id="file" accept=".json,application/json" hidden>
+<script src="https://cdn.jsdelivr.net/npm/firebase@13.5.1/firebase-app-compat.js" integrity="sha384-+qAK62g9QN3/svEPVxD7iHwif8nebCQV1sf/iTpd2MAi6+M44jT/dtvLhVKmWuwg" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@13.5.1/firebase-auth-compat.js" integrity="sha384-K+SxO5bp1Ly6lZn4IFTEJfX5qYj0HF1mKtpUWL7YolF8aUpkBaOIiYnzqd8CGtcT" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@13.5.1/firebase-firestore-compat.js" integrity="sha384-1D+psA9+eBh0sZb1dZzMtrc8jF+cpBwReO4zJHZjsV8DapiJu8UfYWk9i47mMDeo" crossorigin="anonymous"></script>
+<script>if(!self.firebase?.firestore){document.body.className="out";document.getElementById("lerr").textContent="Layanan login tidak bisa dimuat. Cek koneksi internet, lalu muat ulang halaman ini."}</script>
 <script>
 "use strict";
 const $=q=>document.querySelector(q),esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
@@ -126,9 +139,9 @@ function merge(a,b){const o={tx:{...a.tx},cats:{...a.cats},set:{...a.set}};
   const h=o[k][id];if(!h||r.u>h.u||(r.u==h.u&&JSON.stringify(r)>JSON.stringify(h)))o[k][id]=r}
  return o}
 const canon=s=>JSON.stringify({v:1,...Object.fromEntries(["tx","cats","set"].map(k=>[k,Object.fromEntries(Object.keys(s[k]).sort().map(i=>[i,s[k][i]]))]))},null,1);
-let S=merge(blank(),mget("cf.store",null)),gh=mget("cf.gh",null);
-const save=()=>{mset("cf.store",S);queue()};
-const put=(k,id,r)=>{S[k][id]={...r,u:Math.max(Date.now(),(S[k][id]?.u||0)+1)};save()};
+let U=null,S=blank(),pend={};
+const keep=()=>{if(U){mset("cf.u."+U.uid,S);mset("cf.p."+U.uid,pend)}};
+const put=(k,id,r)=>{S[k][id]={...r,u:Math.max(Date.now(),(S[k][id]?.u||0)+1)};queue(k,id)};
 const setv=(k,v)=>put("set",k,{v});
 
 /* ---- perhitungan ---- */
@@ -168,7 +181,7 @@ function vHari(){const T=today(),l=ptx(view),dd=days2(view),B=daily(view),dl=l.f
   return`<button class="day${o?" o":""}${d==T?" t":""}${d==sel?" s":""}${d>T?" f":""}" data-a="day" data-d="${d}" aria-pressed="${d==sel}" aria-label="${tgl(d)}, terpakai ${rp(v)}${o?", lewat budget":""}"><i style="height:${v?Math.max(6,Math.min(100,B?v/B*100:100)):0}%"></i><b>${+d.slice(8)}</b><em>${v?short(v):""}</em></button>`}).join("");
  const cs=cats("out").map(c=>({...c,p:plan(view,c.id),v:sum(l.filter(t=>t.c==c.id))})).filter(c=>c.p||c.v).sort((a,b)=>b.v-a.v);
  const dt=l.filter(t=>t.d==sel);
- return`<div class="col">${empty()?`<section class="card"><h2>Belum ada transaksi</h2><div class="mut">Tekan Catat untuk mulai, impor data dari Sheet, atau hubungkan GitHub kalau datanya sudah ada di perangkat lain.</div><div class="row"><button class="btn" data-a="imp">Impor data</button><button class="btn2" data-a="tab" data-t="set">Hubungkan GitHub</button></div></section>`:""}
+ return`<div class="col">${old()?`<section class="card"><h2>Ada catatan lama di perangkat ini</h2><div class="mut">${old()} transaksi dari versi sebelum login. Pindahkan ke akun ${esc(U.email)} supaya bisa dibuka di semua perangkatmu.</div><div class="row"><button class="btn" data-a="mig">Pindahkan ke akunku</button></div></section>`:empty()?`<section class="card"><h2>${ready?"Belum ada transaksi":"Memuat data"}</h2><div class="mut">${ready?"Tekan Catat untuk memasukkan pengeluaran pertama, lalu isi budget di menu Budget.":esc(sy.msg)}</div></section>`:""}
 <section class="card"><div>${sel==T?"Hari ini, ":""}${HR[D(sel).getDay()]} ${tgl(sel)}</div>
 ${B?`<div class="big ${sisa<0?"over":""}">${sisa<0?"Lewat":"Sisa"} ${rp(Math.abs(sisa))}</div>${track(s,B)}<p class="sm mut">Terpakai ${rp(s)} dari budget harian ${rp(B)}</p>`:`<div class="big">${rp(s)}</div><button class="btn2" data-a="tab" data-t="budget">Isi budget harian</button>`}
 ${ot?`<p class="sm mut">Di luar budget harian: ${rp(ot)}</p>`:""}${tip}
@@ -214,11 +227,9 @@ function vBudget(){const l=ptx(view),ov=inh("daily",view),au=autoDaily(view);
 <section class="card"><h2>Saldo awal ${BL[+view.slice(5)-1]}</h2><label style="margin:0"><span class="vh">Saldo awal</span><input id="opn" inputmode="numeric" value="${S.set["open|"+view]?.v!=null?(S.set["open|"+view].v<0?"-":"")+nf(S.set["open|"+view].v):""}" placeholder="${opening(view)<0?"-":""}${nf(opening(view))} (otomatis)"></label><p class="sm mut">Kosongkan untuk memakai saldo akhir bulan sebelumnya.</p></section>
 <section class="card"><h2>Pengeluaran</h2><p class="sm mut" style="margin:0 0 8px">Budget yang diubah berlaku mulai ${BL[+view.slice(5)-1]} dan terbawa ke bulan berikutnya.</p>${tb("out")}</section><section class="card"><h2>Pemasukan</h2>${tb("in")}</section>`}
 
-function vSet(){const h=location.hostname,ow=gh?.owner||(h.endsWith(".github.io")?h.split(".")[0]:"");
- return`<section class="card"><h2>Sinkron antar perangkat</h2>${gh?`<div>Terhubung ke repo privat <b>${esc(gh.owner)}/${esc(gh.repo)}</b>.</div><p class="sm mut">${esc(sy.msg)}</p><div class="row"><button class="btn" data-a="sync">Sinkronkan sekarang</button><button class="btn2" data-a="off">Putuskan</button></div>`:
-`<div class="mut">Data disimpan di repo GitHub privat milikmu. Isi ini satu kali di setiap perangkat.</div><label>Username GitHub<input id="go" autocapitalize="off" autocomplete="off" spellcheck="false" value="${esc(ow)}"></label><label>Nama repo data (privat)<input id="gr" autocapitalize="off" autocomplete="off" spellcheck="false" value="cashflow-data"></label><label>Token GitHub<input id="gt" type="password" autocomplete="off" placeholder="github_pat_..."></label><p class="sm mut">Token tersimpan di browser ini saja. Buat token yang hanya punya akses ke repo data, dan jangan hubungkan di perangkat umum.</p><div class="row"><button class="btn" data-a="con">Hubungkan</button></div>`}</section>
+function vSet(){return`<section class="card"><h2>Akun</h2><div>Masuk sebagai <b>${esc(U.email||U.displayName)}</b></div><p class="sm mut">${esc(sy.msg)}</p><div class="row"><button class="btn2" data-a="logout">Keluar</button></div></section>
 <section class="card"><h2>Awal bulan</h2><label style="margin:0">Hitung bulan mulai tanggal<select id="sd">${Array.from({length:28},(_,i)=>`<option ${sd()==i+1?"selected":""}>${i+1}</option>`).join("")}</select></label><p class="sm mut">Pilih tanggal gajian kalau mau menghitung dari gajian ke gajian. Misalnya 18: periode Desember menjadi 18 Des sampai 17 Jan.</p></section>
-<section class="card"><h2>File data</h2><div class="row" style="margin:0"><button class="btn2" data-a="imp">Impor data</button><button class="btn2" data-a="exp">Unduh cadangan</button><button class="btn2" data-a="csv">Unduh untuk Excel (CSV)</button><button class="btn2 over" data-a="wipe">Hapus dari perangkat ini</button></div></section>`}
+<section class="card"><h2>File data</h2><div class="row" style="margin:0"><button class="btn2" data-a="imp">Impor data</button><button class="btn2" data-a="exp">Unduh cadangan</button><button class="btn2" data-a="csv">Unduh untuk Excel (CSV)</button><button class="btn2 over" data-a="wipe">Hapus semua dataku</button></div></section>`}
 
 function render(){const a=document.activeElement,id=a?.id&&$("main").contains(a)?a.id:null,ps=id&&a.type!="checkbox"&&a.tagName=="INPUT"?a.selectionStart:null;later=false;
  $("#mon").innerHTML=BL[+view.slice(5)-1]+" "+view.slice(0,4)+(sd()>1?`<small>${tgl(st(view))} – ${tgl(en(view))}</small>`:"");$("#now").hidden=view==ymOf(today());
@@ -245,33 +256,45 @@ function commit(more){pull();const e=!F.a?"Isi jumlahnya dulu.":!F.c?"Pilih kate
  if(more){F={id:null,k:F.k,a:0,n:"",c:"",d:F.d};form();$("#fa").focus()}else $("#dlg").close()}
 function guess(){if(F.id||F.c)return;const n=$("#fn").value.trim().toLowerCase();if(!n)return;const h=Object.values(S.tx).filter(t=>!t.x&&t.n?.toLowerCase()==n&&(isOut(t)?"out":"in")==F.k&&!cat(t.c).x).sort((a,b)=>b.u-a.u)[0];if(h){F.c=h.c;document.querySelectorAll("#dlg .chips button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.id==F.c))}}
 
-/* ---- sinkron GitHub ---- */
-let sy={msg:"",st:""},busy=false,again=false,tm;
-const badge=()=>{$("#sync").textContent=!gh?"Hubungkan":{run:"Menyinkronkan",ok:"Tersinkron",err:"Gagal sinkron",off:"Offline"}[sy.st]||"Menunggu"};
-const state=(s,m)=>{sy={st:s,msg:m||""};badge();if(tab=="set")soft()};
-const b64=s=>{const b=new TextEncoder().encode(s);let o="";for(let i=0;i<b.length;i+=8192)o+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(o)};
-const un64=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g,"")),c=>c.charCodeAt(0)));
-async function api(path,o={},g=gh){const r=await fetch(`https://api.github.com/repos/${encodeURIComponent(g.owner)}/${encodeURIComponent(g.repo)}${path}`,{cache:"no-store",...o,headers:{Authorization:"Bearer "+g.token,Accept:"application/vnd.github+json"}});
- return{s:r.status,j:await r.json().catch(()=>({}))}}
-const why=s=>s==401?"Token salah atau sudah kedaluwarsa. Putuskan, lalu masukkan token baru.":s==403?"Token belum punya izin Contents: Read and write, atau batas akses GitHub tercapai.":s==404?"Repo tidak ditemukan atau token tidak punya akses ke repo itu.":"GitHub menjawab dengan kode "+s+". Coba lagi sebentar lagi.";
-function queue(){if(!gh)return;clearTimeout(tm);state("","Ada perubahan yang menunggu dikirim.");tm=setTimeout(sync,500)}
-async function sync(q){if(!gh)return;if(busy){again=true;return}clearTimeout(tm);busy=true;again=false;if(q!==1)state("run","Sedang menyinkronkan.");const g=gh;
- try{let done=false;for(let i=0;i<4&&!done;i++){const r=await api("/contents/data.json",{},g);if(gh!==g)return;let remote=null,sha;
-   if(r.s==200){sha=r.j.sha;let c=r.j.content;if(!c&&r.j.size){const b=await api("/git/blobs/"+sha,{},g);if(b.s!=200)throw Error(why(b.s));c=b.j.content}
-    try{remote=JSON.parse(un64(c||""))}catch(e){throw Error("Isi data.json di GitHub rusak. Kembalikan versi sebelumnya lewat History di GitHub.")}}
-   else if(r.s==404){const k=await api("",{},g);if(k.s!=200)throw Error(why(k.s))}else throw Error(why(r.s));
-   if(gh!==g)return;
-   if(remote){const before=canon(S);S=merge(S,remote);if(canon(S)!=before){mset("cf.store",S);soft()}}
-   const out=canon(S);if(remote&&out==canon(merge({tx:{},cats:{},set:{}},remote))){done=true;break}
-   const w=await api("/contents/data.json",{method:"PUT",body:JSON.stringify({message:"Update cashflow",content:b64(out),...(sha?{sha}:{})})},g);
-   if(w.s==200||w.s==201)done=true;else if(w.s!=409&&w.s!=422)throw Error(why(w.s));else await new Promise(z=>setTimeout(z,400*(i+1)))}
-  if(!done)throw Error("Perangkat lain sedang menyimpan. Coba sinkronkan lagi.");
-  const n=new Date();state("ok","Terakhir sinkron pukul "+p2(n.getHours())+"."+p2(n.getMinutes())+".")}
- catch(e){if(gh===g)state(navigator.onLine===false||e instanceof TypeError?"off":"err",e instanceof TypeError?"Tidak bisa menghubungi GitHub. Perubahan aman di perangkat ini dan dikirim saat online.":e.message)}
- finally{busy=false;if(again)sync()}}
-async function connect(){const g={owner:$("#go").value.trim(),repo:$("#gr").value.trim(),token:$("#gt").value.trim()};if(!g.owner||!g.repo||!g.token)return toast("Isi username, nama repo, dan token.");
- try{const r=await api("",{},g);if(r.s!=200)return toast(why(r.s));if(!r.j.private)return toast("Repo ini publik, jadi semua orang bisa melihat keuanganmu. Ubah menjadi Private dulu.");
-  gh=g;mset("cf.gh",g);document.activeElement?.blur();render();await sync()}catch(e){toast("Tidak bisa menghubungi GitHub. Cek koneksi internet.")}}
+/* ---- akun dan penyimpanan: users/{uid}/data, satu dokumen per bulan ---- */
+firebase.initializeApp({"apiKey": "AIzaSyAy5YE5LRIPN5AQ2ydkfTPc5uiG_efSsj0", "authDomain": "cashflow-harian-cc35c.firebaseapp.com", "projectId": "cashflow-harian-cc35c", "appId": "1:147665902989:web:ad0d9ed48403d074d3b1c4", "messagingSenderId": "147665902989"});
+const au=firebase.auth(),fs=firebase.firestore();
+let sy={msg:"Mengambil catatanmu.",st:"load"},ready=false,busy=false,tm,unsub=null;
+const OK="Semua perubahan sudah tersimpan.",col=()=>fs.collection("users").doc(U.uid).collection("data");
+const badge=()=>{$("#sync").textContent={load:"Memuat",run:"Menyimpan",ok:"Tersimpan",err:"Belum tersimpan"}[sy.st]};
+const state=(s,m)=>{sy={st:s,msg:m};if(!U)return;badge();if(tab=="set"||!ready)soft()};
+const live=o=>Object.values(o||{}).filter(t=>t&&!t.x).length;
+const old=()=>ready&&empty()?live(mget("cf.store",null)?.tx):0;
+const mark=(k,id)=>{const r=S[k][id],p=k=="tx"?"m-"+String(r.d).slice(0,7):"config";if(k=="tx"&&!/^\d{4}-\d\d-\d\d$/.test(r.d))return;((pend[p]??={})[k]??={})[id]=r};
+function queue(k,id){mark(k,id);keep();clearTimeout(tm);tm=setTimeout(flush,300)}
+function addAll(o){S=merge(S,o);for(const k of["tx","cats","set"])for(const id in o[k]||{})if(S[k][id]&&!(k=="cats"&&!S[k][id].u))mark(k,id);keep();return flush()}
+const left=()=>Object.keys(pend).length;
+async function flush(){if(!U||!ready||busy)return;if(!left())return state("ok",OK);const me=U.uid;busy=true;state("run","Sedang menyimpan.");let bad=null;
+ try{for(const p of Object.keys(pend)){const body=JSON.parse(JSON.stringify(pend[p]));
+   await Promise.race([col().doc(p).set(body,{merge:true}),new Promise((_,n)=>setTimeout(()=>n({code:"timeout"}),12000))]);
+   if(U?.uid!=me)return;
+   for(const k in body)for(const id in body[k])if(pend[p]?.[k]?.[id]?.u==body[k][id].u)delete pend[p][k][id];
+   if(pend[p]&&Object.values(pend[p]).every(o=>!Object.keys(o).length))delete pend[p];keep()}}
+ catch(e){bad=e}finally{busy=false}
+ if(U?.uid!=me)return;clearTimeout(tm);
+ if(bad){state("err",bad.code=="resource-exhausted"?"Kuota gratis hari ini habis. Perubahan aman di perangkat ini dan dikirim besok.":"Perubahan belum terkirim, tapi aman di perangkat ini. Dicoba lagi otomatis.");tm=setTimeout(flush,15000)}
+ else if(left())tm=setTimeout(flush,200);else state("ok",OK)}
+function begin(u){U=u;S=merge(blank(),mget("cf.u."+u.uid,null));pend=mget("cf.p."+u.uid,{});ready=false;busy=false;sy={st:"load",msg:"Mengambil catatanmu."};
+ tab="hari";q=fc="";gi=null;tcur=sel=today();view=ymOf(sel);follow=true;document.body.className="";render();
+ const slow=setTimeout(()=>{if(!ready)state("err","Data belum bisa diambil. Cek koneksi internetmu.")},12000);
+ unsub=col().onSnapshot({includeMetadataChanges:true},s=>{if(U?.uid!=u.uid)return;const a=canon(S),w=sd();let N=s.metadata.fromCache?S:blank();s.forEach(d=>{N=merge(N,d.data())});for(const p in pend)N=merge(N,pend[p]);S=N;const ch=canon(S)!=a;if(ch)keep();
+   if(sd()!=w&&follow)view=ymOf(today());
+   if(!ready&&!s.metadata.fromCache){ready=true;clearTimeout(slow);state("ok",OK);soft();flush()}else if(ch)soft()},
+  e=>{clearTimeout(slow);state("err","Data tidak bisa dibuka. Keluar, lalu masuk lagi.")})}
+function end(){unsub?.();unsub=null;clearTimeout(tm);U=null;S=blank();pend={};ready=later=false;if($("#dlg").open)$("#dlg").close();$("#dlg").innerHTML=$("main").innerHTML="";$("#gin").disabled=false;document.body.className="out"}
+const forget=id=>{try{localStorage.removeItem("cf.u."+id);localStorage.removeItem("cf.p."+id)}catch(e){}};
+async function login(){$("#lerr").textContent="";$("#gin").disabled=true;const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:"select_account"});
+ try{await au.signInWithPopup(p)}catch(e){$("#gin").disabled=false;
+  $("#lerr").textContent=/closed-by-user|cancelled-popup/.test(e.code)?"Login dibatalkan. Tekan tombolnya untuk mencoba lagi.":/popup-blocked/.test(e.code)?"Jendela login diblokir browser. Izinkan pop-up untuk website ini, lalu coba lagi.":/network/.test(e.code)?"Tidak ada koneksi internet.":"Login gagal. Buka website ini langsung di Chrome atau Safari, bukan dari dalam aplikasi lain. ("+(e.code||"error")+")"}}
+async function logout(){if(left()){await flush();if(left()&&!confirm("Ada perubahan yang belum terkirim dan akan hilang kalau kamu keluar sekarang. Tetap keluar?"))return}const id=U.uid;await au.signOut();forget(id)}
+async function wipe(){if(!confirm("Hapus semua transaksi, budget, dan kategorimu dari semua perangkat? Ini tidak bisa dibatalkan. Unduh cadangan dulu kalau perlu."))return;if(!confirm("Yakin hapus semuanya?"))return;
+ try{const id=U.uid,s=await col().get({source:"server"});unsub?.();clearTimeout(tm);pend={};for(const d of s.docs)await d.ref.delete();forget(id);await au.signOut();toast("Semua datamu sudah dihapus")}catch(e){toast("Gagal menghapus. Cek koneksi, lalu coba lagi.")}}
+async function mig(){const o=mget("cf.store",null);if(!o)return;await addAll(o);if(!left()){try{localStorage.removeItem("cf.store");localStorage.removeItem("cf.gh")}catch(e){}toast("Catatan lama sudah pindah ke akunmu")}go(ymOf(today()))}
 const dl=(n,t,s)=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([s],{type:t}));a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5e3)};
 
 /* ---- aksi ---- */
@@ -281,10 +304,9 @@ const A={prev:()=>go(addM(view,-1)),next:()=>go(addM(view,1)),now:()=>go(ymOf(to
  gm:e=>{gm=e.v;gi=null;render()},gs:e=>{gs=e.v;gi=null;render()},bar:e=>{gi=+e.i;render();$(`.bg[data-i="${gi}"]`)?.focus({preventScroll:true})},
  newcat:e=>{const n=prompt("Nama kategori baru")?.trim();if(n){put("cats","c"+Date.now().toString(36),{name:n.slice(0,40),type:e.t,daily:0,i:Date.now()/1e3});render()}},
  cat:e=>{const c=S.cats[e.id],n=prompt("Ganti nama kategori. Kosongkan untuk menghapus.",c.name);if(n==null)return;if(n.trim())put("cats",e.id,{...c,name:n.trim().slice(0,40)});else if(confirm(`Hapus kategori ${c.name}? Transaksi lamanya tetap tersimpan.`))put("cats",e.id,{...c,x:1});render()},
- sync:()=>{if(gh)sync();else{tab="set";render()}},con:connect,off:()=>{if(confirm("Putuskan GitHub dari perangkat ini? Data tidak dihapus.")){gh=null;mset("cf.gh",null);state("","");render()}},
+ sync:()=>{tab="set";render();flush()},login,logout,wipe,mig,
  imp:()=>$("#file").click(),exp:()=>dl("cashflow-cadangan-"+today()+".json","application/json",canon(S)),
- csv:()=>{const c=s=>'"'+String(s??"").replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"';dl("cashflow-"+today()+".csv","text/csv","\ufeffTanggal;Jenis;Jumlah;Keterangan;Kategori\r\n"+txs("0","9").sort((a,b)=>a.d<b.d?-1:1).map(t=>[t.d,isOut(t)?"Pengeluaran":"Pemasukan",t.a,c(t.n),c(cat(t.c).name)].join(";")).join("\r\n"))},
- wipe:()=>{if(confirm("Hapus semua data dan token dari browser ini? Data di GitHub tidak ikut terhapus. Pastikan sudah tersinkron atau punya cadangan.")){gh=null;mset("cf.gh",null);S=blank();mset("cf.store",S);state("","");render()}}};
+ csv:()=>{const c=s=>'"'+String(s??"").replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"';dl("cashflow-"+today()+".csv","text/csv","\ufeffTanggal;Jenis;Jumlah;Keterangan;Kategori\r\n"+txs("0","9").sort((a,b)=>a.d<b.d?-1:1).map(t=>[t.d,isOut(t)?"Pengeluaran":"Pemasukan",t.a,c(t.n),c(cat(t.c).name)].join(";")).join("\r\n"))}};
 document.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(b){e.preventDefault();A[b.dataset.a](b.dataset)}else if(e.target.id=="dlg")$("#dlg").close()});
 document.addEventListener("keydown",e=>{const g=e.target.closest?.(".bg");if(g&&(e.key=="Enter"||e.key==" ")){e.preventDefault();A.bar(g.dataset)}else if(e.key=="Enter"&&/^f[an]$/.test(e.target.id)){e.preventDefault();e.target.id=="fa"?$("#fn").focus():commit()}});
 document.addEventListener("pointerover",e=>{const g=e.target.closest?.(".bg");if(g&&e.pointerType=="mouse")$("#det").innerHTML=detail(gdata()[+g.dataset.i])});
@@ -293,14 +315,13 @@ document.addEventListener("input",e=>{const t=e.target;if(t.id=="fa"||t.dataset.
 document.addEventListener("change",e=>{const t=e.target,v=t.value,neg=/^\s*[-−]/.test(v)?-1:1,has=/\d/.test(v);
  if(t.dataset.plan)setv(`plan|${view}|${t.dataset.plan}`,num(v));else if(t.dataset.daily)put("cats",t.dataset.daily,{...S.cats[t.dataset.daily],daily:t.checked?1:0});
  else if(t.id=="dly")setv("daily|"+view,has?num(v):null);else if(t.id=="opn")setv("open|"+view,has?neg*num(v):null);else if(t.id=="sd"){setv("startDay",+v);view=ymOf(today());follow=true}else if(t.id=="fc")fc=v;else if(t.id=="fd"){pull();F.p="";form();return}
- else if(t.id=="file"){const f=t.files[0];t.value="";f?.text().then(x=>{const j=JSON.parse(x);if(!j.tx||!j.cats)throw 0;const n=Object.keys(S.tx).length;S=merge(S,j);save();go(view);toast(Object.keys(S.tx).length-n+" transaksi baru diimpor")}).catch(()=>toast("File ini bukan cadangan cashflow."));return}else return;
+ else if(t.id=="file"){const f=t.files[0];t.value="";f?.text().then(x=>{const j=JSON.parse(x);if(!j.tx||!j.cats)throw 0;const n=Object.keys(S.tx).length;addAll(j);go(view);toast(Object.keys(S.tx).length-n+" transaksi baru diimpor")}).catch(()=>toast("File ini bukan cadangan cashflow."));return}else return;
  setTimeout(render)});
-let rw=innerWidth;addEventListener("resize",()=>{if(innerWidth!=rw){rw=innerWidth;if(tab=="grafik")render()}});
-addEventListener("online",sync);
-addEventListener("storage",e=>{if(e.key=="cf.store"){S=merge(S,mget("cf.store",null));soft()}if(e.key=="cf.gh"){gh=mget("cf.gh",null);soft()}});
-const wake=()=>{if(document.visibilityState!="visible")return;const T=today();if(T!=tcur){if(sel==tcur||follow)sel=T;tcur=T;if(follow)view=ymOf(T);soft()}};
-document.addEventListener("visibilitychange",()=>{wake();if(document.visibilityState=="visible"||sy.st=="")sync()});setInterval(()=>{if(document.visibilityState=="visible")sync(1)},2e4);setInterval(wake,6e4);
-render();sync();
+let rw=innerWidth;addEventListener("resize",()=>{if(innerWidth!=rw){rw=innerWidth;if(U&&tab=="grafik")render()}});
+addEventListener("online",()=>flush());
+const wake=()=>{if(!U)return;if(document.visibilityState!="visible")return;const T=today();if(T!=tcur){if(sel==tcur||follow)sel=T;tcur=T;if(follow)view=ymOf(T);soft()}};
+document.addEventListener("visibilitychange",()=>{wake();flush()});setInterval(wake,6e4);
+au.onAuthStateChanged(u=>{document.body.classList.remove("boot");if(U&&(!u||u.uid!=U.uid))end();if(u&&!U)begin(u)});
 </script>
 </body>
 </html>
