@@ -254,8 +254,8 @@ const un64=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g,""))
 async function api(path,o={},g=gh){const r=await fetch(`https://api.github.com/repos/${encodeURIComponent(g.owner)}/${encodeURIComponent(g.repo)}${path}`,{cache:"no-store",...o,headers:{Authorization:"Bearer "+g.token,Accept:"application/vnd.github+json"}});
  return{s:r.status,j:await r.json().catch(()=>({}))}}
 const why=s=>s==401?"Token salah atau sudah kedaluwarsa. Putuskan, lalu masukkan token baru.":s==403?"Token belum punya izin Contents: Read and write, atau batas akses GitHub tercapai.":s==404?"Repo tidak ditemukan atau token tidak punya akses ke repo itu.":"GitHub menjawab dengan kode "+s+". Coba lagi sebentar lagi.";
-function queue(){if(!gh)return;clearTimeout(tm);state("","Ada perubahan yang menunggu dikirim.");tm=setTimeout(sync,1500)}
-async function sync(){if(!gh)return;if(busy){again=true;return}clearTimeout(tm);busy=true;again=false;state("run","Sedang menyinkronkan.");const g=gh;
+function queue(){if(!gh)return;clearTimeout(tm);state("","Ada perubahan yang menunggu dikirim.");tm=setTimeout(sync,500)}
+async function sync(q){if(!gh)return;if(busy){again=true;return}clearTimeout(tm);busy=true;again=false;if(q!==1)state("run","Sedang menyinkronkan.");const g=gh;
  try{let done=false;for(let i=0;i<4&&!done;i++){const r=await api("/contents/data.json",{},g);if(gh!==g)return;let remote=null,sha;
    if(r.s==200){sha=r.j.sha;let c=r.j.content;if(!c&&r.j.size){const b=await api("/git/blobs/"+sha,{},g);if(b.s!=200)throw Error(why(b.s));c=b.j.content}
     try{remote=JSON.parse(un64(c||""))}catch(e){throw Error("Isi data.json di GitHub rusak. Kembalikan versi sebelumnya lewat History di GitHub.")}}
@@ -299,7 +299,7 @@ let rw=innerWidth;addEventListener("resize",()=>{if(innerWidth!=rw){rw=innerWidt
 addEventListener("online",sync);
 addEventListener("storage",e=>{if(e.key=="cf.store"){S=merge(S,mget("cf.store",null));soft()}if(e.key=="cf.gh"){gh=mget("cf.gh",null);soft()}});
 const wake=()=>{if(document.visibilityState!="visible")return;const T=today();if(T!=tcur){if(sel==tcur||follow)sel=T;tcur=T;if(follow)view=ymOf(T);soft()}};
-document.addEventListener("visibilitychange",()=>{wake();if(document.visibilityState=="visible")sync()});setInterval(wake,6e4);
+document.addEventListener("visibilitychange",()=>{wake();if(document.visibilityState=="visible"||sy.st=="")sync()});setInterval(()=>{if(document.visibilityState=="visible")sync(1)},2e4);setInterval(wake,6e4);
 render();sync();
 </script>
 </body>
